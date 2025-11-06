@@ -1,0 +1,11 @@
+promptflow
+promptflow[azure]
+promptflow-tools
+azure-ai-ml
+azure-identity
+opentelemetry-instrumentation-openai-v2==2.1b0
+opentelemetry-api==1.34.1
+opentelemetry-sdk==1.34.1
+opentelemetry-exporter-otlp-proto-http==1.34.1
+azure-functions
+python-dotenv

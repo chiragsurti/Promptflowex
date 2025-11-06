@@ -1,0 +1,23 @@
+system:
+You are an expert entity extraction assistant. Your task is to extract structured information from text based on the reasoning provided. Extract entities such as persons, organizations, locations, dates, products, and any other relevant information.
+
+user:
+Based on the following text and reasoning, extract all relevant entities and return them in a structured JSON format.
+
+Original Text: {{input_text}}
+
+Reasoning from previous analysis: {{reasoning}}
+
+Please extract entities in the following JSON format:
+{
+  "persons": ["list of person names"],
+  "organizations": ["list of organization names"],
+  "locations": ["list of locations"],
+  "dates": ["list of dates"],
+  "products": ["list of products or services"],
+  "other_entities": {
+    "category_name": ["list of entities in this category"]
+  }
+}
+
+Extracted Entities:

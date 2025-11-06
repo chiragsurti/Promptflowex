@@ -1,0 +1,36 @@
+$schema: https://azuremlschemas.azureedge.net/promptflow/latest/Flow.schema.json
+environment:
+  python_requirements_txt: requirements.txt
+inputs:
+  input_text:
+    type: string
+    description: "Input text for chain of thought reasoning and entity extraction"
+outputs:
+  reasoning:
+    type: string
+    reference: ${chain_of_thought.output}
+  extracted_entities:
+    type: object
+    reference: ${entity_extraction.output}
+nodes:
+- name: chain_of_thought
+  type: llm
+  source:
+    type: code
+    path: chain_of_thought.jinja2
+  inputs:
+    deployment_name: gpt-4o
+    input_text: ${inputs.input_text}
+  connection: azure_openai_connection
+  api: chat
+- name: entity_extraction
+  type: llm
+  source:
+    type: code
+    path: entity_extraction.jinja2
+  inputs:
+    deployment_name: gpt-4o
+    input_text: ${inputs.input_text}
+    reasoning: ${chain_of_thought.output}
+  connection: azure_openai_connection
+  api: chat

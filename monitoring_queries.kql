@@ -1,0 +1,115 @@
+# Azure Monitor Alert Rules Configuration
+# Use these KQL queries and thresholds to set up monitoring alerts
+
+# 1. High Error Rate Alert
+# Query: Error rate > 5% in the last 5 minutes
+requests
+| where timestamp > ago(5m)
+| summarize 
+    total_requests = count(),
+    failed_requests = countif(success == false)
+| extend error_rate = (failed_requests * 100.0) / total_requests
+| where error_rate > 5
+
+# 2. High Response Time Alert  
+# Query: 95th percentile response time > 5000ms in the last 10 minutes
+requests
+| where timestamp > ago(10m)
+| summarize percentile_95 = percentile(duration, 95)
+| where percentile_95 > 5000
+
+# 3. Exception Rate Alert
+# Query: More than 10 exceptions in the last 15 minutes
+exceptions
+| where timestamp > ago(15m)
+| summarize exception_count = count()
+| where exception_count > 10
+
+# 4. Custom Metrics Alert - PromptFlow Request Rate
+# Query: PromptFlow requests drop below expected threshold
+customMetrics
+| where name == "promptflow_requests_total"
+| where timestamp > ago(10m)
+| summarize total_requests = sum(value)
+| where total_requests < 1  # Adjust threshold as needed
+
+# 5. Dependency Failure Alert
+# Query: Azure OpenAI dependency failures
+dependencies
+| where timestamp > ago(5m)
+| where target contains "openai.azure.com"
+| where success == false
+| summarize failure_count = count()
+| where failure_count > 0
+
+# 6. Memory Usage Alert
+# Query: High memory usage (if available)
+performanceCounters
+| where timestamp > ago(5m)
+| where category == "Memory"
+| where counter == "Available Bytes"
+| summarize avg_memory = avg(value)
+| where avg_memory < 100000000  # Less than 100MB available
+
+# Application Insights Dashboard Queries
+
+# Request Volume Over Time
+requests
+| where timestamp > ago(24h)
+| summarize count() by bin(timestamp, 1h)
+| render timechart
+
+# Response Time Distribution
+requests
+| where timestamp > ago(24h)
+| summarize 
+    avg_duration = avg(duration),
+    p50 = percentile(duration, 50),
+    p95 = percentile(duration, 95),
+    p99 = percentile(duration, 99)
+by bin(timestamp, 1h)
+| render timechart
+
+# Error Analysis
+exceptions
+| where timestamp > ago(24h)
+| summarize count() by type, bin(timestamp, 1h)
+| render columnchart
+
+# Custom Metrics Dashboard
+customMetrics
+| where timestamp > ago(24h)
+| where name in ("promptflow_requests_total", "promptflow_processing_duration_ms")
+| summarize avg(value) by name, bin(timestamp, 1h)
+| render timechart
+
+# Dependency Performance
+dependencies
+| where timestamp > ago(24h)
+| summarize 
+    avg_duration = avg(duration),
+    success_rate = avg(toint(success)) * 100
+by target, bin(timestamp, 1h)
+| render timechart
+
+# User Flow Analysis
+requests
+| where timestamp > ago(24h)
+| extend operation = case(
+    url contains "/process_text", "Process Text",
+    url contains "/health", "Health Check",
+    "Other"
+)
+| summarize count() by operation
+| render piechart
+
+# Performance by Text Length (Custom Analysis)
+# This requires custom dimensions to be set in the application
+traces
+| where timestamp > ago(24h)
+| where message contains "input.length"
+| extend text_length = toint(customDimensions["input.length"])
+| extend processing_time = toint(customDimensions["processing_time_ms"])
+| where isnotnull(text_length) and isnotnull(processing_time)
+| summarize avg_processing_time = avg(processing_time) by bin(text_length, 100)
+| render scatterchart
